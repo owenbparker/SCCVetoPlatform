@@ -1,0 +1,16 @@
+{
+  "game": "valorant",
+  "name": "VALORANT",
+  "kind": "maps",
+  "_note": "Official VCT veto (as SCCBE apps/valhud mapbans.py). A side step picks the side for the map of the pick/decider just before it. Team A bans first.",
+  "all_maps": ["Abyss", "Ascent", "Bind", "Breeze", "Corrode", "Fracture", "Haven", "Icebox", "Lotus", "Pearl", "Split", "Summit", "Sunset"],
+  "pool": ["Abyss", "Bind", "Corrode", "Haven", "Lotus", "Summit", "Sunset"],
+  "sides": ["attack", "defence"],
+  "timer": {"ban": 45, "pick": 45, "side": 30},
+  "on_timeout": {"ban": "none", "pick": "none", "side": "none"},
+  "formats": {
+    "bo1": ["A ban", "B ban", "A ban", "B ban", "A ban", "B ban", "decider", "A side"],
+    "bo3": ["A ban", "B ban", "A pick", "B side", "B pick", "A side", "A ban", "B ban", "decider", "A side"],
+    "bo5": ["A ban", "B ban", "A pick", "B side", "B pick", "A side", "A pick", "B side", "B pick", "A side", "decider", "A side"]
+  }
+}

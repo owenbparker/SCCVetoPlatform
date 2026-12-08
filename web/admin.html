@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veto · Producer</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+  header nav { display: flex; gap: 6px; }
+  header nav button.on { border-color: var(--accent); color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 320px 1fr; gap: 16px; padding: 16px 20px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .m { padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); cursor: pointer; }
+  .m.sel { border-color: var(--accent); }
+  .m .t { font-weight: 600; } .m .s { font-size: 12px; color: var(--muted); }
+  .detail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .links { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px 10px; align-items: center; }
+  .links code { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .steps { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .steps td { padding: 5px 6px; border-top: 1px solid var(--line); }
+  .steps tr.now td { background: rgba(245,195,59,.08); }
+  .steps select { padding: 4px 6px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .log { font-size: 12px; color: var(--muted); max-height: 220px; overflow: auto; }
+  .hidden { display: none !important; }
+  .teamform { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: var(--muted); }
+  .status-dot.ok { background: var(--pick); } .status-dot.bad { background: var(--ban); }
+  #rulesText { min-height: 460px; }
+  .section { padding: 16px 20px; max-width: 1100px; display: flex; flex-direction: column; gap: 14px; }
+</style></head>
+<body>
+<header>
+  <h1 style="font-size:22px">Veto platform</h1>
+  <nav><button data-tab="matches" class="on">Matches</button><button data-tab="settings">Graphics</button><button data-tab="rules">Rules</button></nav>
+  <div class="grow"></div>
+  <button class="primary" id="newBtn">New match</button>
+</header>
+
+<div id="tab-matches" class="layout">
+  <div class="list" id="list"></div>
+  <div class="detail" id="detail"><div class="card muted">Pick a match, or make a new one.</div></div>
+</div>
+
+<div id="tab-new" class="section hidden">
+  <h2>New match</h2>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div class="grid4">
+      <div><label>Game</label><select id="nGame"></select></div>
+      <div><label>Format</label><select id="nFormat"></select></div>
+      <div><label>Team A on the HUD's</label><select id="nSide"><option value="left">Left</option><option value="right">Right</option></select></div>
+      <div><label>Title (optional)</label><input id="nTitle" placeholder="Saints vs Fuel"></div>
+    </div>
+    <div class="grid2">
+      <div class="teamform" id="nA"><b id="nAlabel">Team A (bans first)</b></div>
+      <div class="teamform" id="nB"><b id="nBlabel">Team B</b></div>
+    </div>
+    <div class="grid4" id="nTimers"></div>
+    <div id="nLockedWrap" class="hidden"><label>Fearless: champions played earlier in the series (one per line or comma separated, Data Dragon ids or names)</label><textarea id="nLocked" rows="2"></textarea></div>
+    <div class="row"><label class="row" style="margin:0;color:var(--text)"><input type="checkbox" id="nLive" checked> Put it on the graphics now</label>
+      <div class="grow"></div><button id="nCancel">Cancel</button><button class="primary" id="nCreate">Create match</button></div>
+    <div class="err" id="nErr"></div>
+  </div>
+</div>
+
+<div id="tab-settings" class="section hidden">
+  <h2>SCC Broadcast Engine</h2>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <p class="muted" style="margin:0">Each change to the match that's on air for a game is sent to that game's HUD on the graphics PC, so its own map bans / champ select graphic shows it. Switch on <b>Browser control</b> in SCC Broadcast Engine on that PC (Settings &gt; Network &gt; Browser control) and type its code here.</p>
+    <label class="row" style="color:var(--text)"><input type="checkbox" id="sEnabled"> Send to SCC Broadcast Engine</label>
+    <div class="grid2">
+      <div><label>Graphics PC (IP or name)</label><input id="sHost" placeholder="192.168.122.222"></div>
+      <div><label>Browser code</label><input id="sCode" placeholder="XXXX-XXXX" autocomplete="off"></div>
+    </div>
+    <div class="grid4">
+      <div><label>VALORANT HUD port</label><input id="sPvalorant"></div>
+      <div><label>R6 HUD port</label><input id="sPr6"></div>
+      <div><label>CoD HUD port</label><input id="sPcod"></div>
+      <div><label>League HUD port</label><input id="sPlol"></div>
+    </div>
+    <div class="row"><button class="primary" id="sSave">Save</button><button id="sPush">Send on-air matches now</button></div>
+    <div id="sStatus"></div>
+  </div>
+  <h2>Browser sources</h2>
+  <div class="card" id="sources"></div>
+</div>
+
+<div id="tab-rules" class="section hidden">
+  <h2>Rules</h2>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <p class="muted" style="margin:0">Each game's pool, timers and veto orders. Steps read <code>A ban</code>, <code>B pick</code>, <code>B side</code> (side on the map picked just before), <code>decider</code>; CoD adds the mode and game: <code>A pick hp #1</code>. New matches use the saved rules; matches already made keep theirs.</p>
+    <div class="row"><select id="rGame" style="width:auto"></select><div class="grow"></div><button id="rDefault">Restore default</button><button class="primary" id="rSave">Save</button></div>
+    <textarea id="rulesText" spellcheck="false"></textarea>
+    <div class="err" id="rErr"></div>
+  </div>
+</div>
+
+<script src="/static/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let RULES = {}, matches = [], selected = null, st = null, conn = null, detail = null, filter = "";
+
+// --- tabs
+function tab(name) {
+  ["matches", "new", "settings", "rules"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== name));
+  document.querySelectorAll("header nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  if (name === "settings") loadSettings();
+  if (name === "rules") showRules();
+}
+document.querySelectorAll("header nav button").forEach((b) => b.onclick = () => tab(b.dataset.tab));
+
+// --- match list
+async function loadList() {
+  matches = await V.api("GET", "/api/admin/matches");
+  $("list").innerHTML = matches.length ? matches.map((m) => `<div class="m ${m.id === selected ? "sel" : ""}" data-id="${m.id}">
+    <div class="row"><span class="t grow">${V.esc(m.title)}</span>${m.live ? '<span class="pill live">On air</span>' : ""}</div>
+    <div class="s">${V.esc(RULES[m.game]?.name || m.game)} · ${m.format.toUpperCase()} · ${m.finished ? "Finished" : `Step ${m.current + 1} of ${m.steps}`}</div></div>`).join("")
+    : '<div class="muted">No matches yet.</div>';
+  $("list").querySelectorAll(".m").forEach((el) => el.onclick = () => select(el.dataset.id));
+}
+
+async function select(id) {
+  selected = id; filter = "";
+  tab("matches");
+  await loadList();
+  detail = await V.api("GET", `/api/admin/matches/${id}`);
+  st = detail.state;
+  if (st.kind === "draft") await V.loadChamps();
+  renderDetail();
+  if (conn) conn.close();
+  conn = V.connect(id, async (s) => { st = s; renderDetail(); refreshLog(); });
+}
+
+async function refreshLog() {
+  if (!selected) return;
+  detail = await V.api("GET", `/api/admin/matches/${selected}`);
+  const el = $("log");
+  if (el) el.innerHTML = logHtml();
+  const m = matches.find((x) => x.id === selected);
+  if (m && (m.current !== detail.match.current || m.finished !== detail.match.finished)) loadList();
+}
+const logHtml = () => detail.log.map((l) => `<div>${new Date(l.at * 1000).toLocaleTimeString()} · ${V.esc(l.who)} · ${V.esc(l.what)}</div>`).join("");
+
+function renderDetail() {
+  const m = detail.match;
+  const step = st.steps[st.current];
+  const link = (k, label) => `<span>${label}</span><code>${V.esc(absolute(m.links[k]))}</code>
+     <button data-copy="${V.esc(absolute(m.links[k]))}">Copy</button><a class="btn" href="${V.esc(m.links[k])}" target="_blank">Open</a>`;
+  const rows = st.steps.map((s, i) => {
+    const canEdit = st.current === null || i <= st.current;
+    const sel = canEdit
+      ? `<select data-step="${i}"><option value="">${s.done ? "Change…" : "Set…"}</option>${optionsFor(i).map((o) => `<option value="${V.esc(o)}">${V.esc(V.label(st, o))}</option>`).join("")}${s.action === "ban" ? '<option value="__none__">No ban</option>' : ""}</select>` : "";
+    return `<tr class="${st.current === i ? "now" : ""}"><td>${s.n}</td><td>${V.esc(V.teamName(st, s.team))}</td><td><span class="pill ${s.action}">${s.action}</span>${s.mode && st.modes ? " " + V.esc(st.modes[s.mode]) : ""}${s.game_no ? ` #${s.game_no}` : ""}</td>
+      <td>${s.done ? `<b>${V.esc(V.label(st, s.item))}</b>` : ""}${s.auto ? ' <span class="muted">(auto)</span>' : ""}${s.by && s.by !== "auto" ? ` <span class="muted">${V.esc(s.by)}</span>` : ""}</td><td>${sel}</td></tr>`;
+  }).join("");
+  const search = st.kind === "draft" && step && step.action !== "side" ? `<input id="search" placeholder="Search champions" value="${V.esc(filter)}" style="margin-bottom:10px">` : "";
+  $("detail").innerHTML = `
+    <div class="card row">
+      <div class="grow"><h2>${V.esc(m.title)}</h2><div class="muted">${V.esc(st.game_name)} · ${st.format.toUpperCase()}</div></div>
+      ${st.live ? '<span class="pill live">On air</span>' : `<button id="goLive">Put on graphics</button>`}
+      <button id="newLinks">New captain links</button><button class="danger" id="archive">Archive</button><button class="danger" id="del">Delete</button>
+    </div>
+    <div class="card links">${link("A", V.esc(st.teams.A.name) + " captain")}${link("B", V.esc(st.teams.B.name) + " captain")}${link("view", "Board")}</div>
+    <div class="card">${V.boardHtml(st)}</div>
+    <div class="card">
+      <div class="row"><h2 class="grow">${V.esc(V.describeStep(st, step))}</h2><div class="timer cond" data-timer style="font-size:30px"></div>
+        <button id="undo">Undo</button><button id="pause">${st.timer.paused ? "Resume timer" : "Pause timer"}</button><button id="restart">Restart timer</button><button class="danger" id="reset">Reset</button></div>
+      ${step ? `<p class="muted" style="margin:6px 0 10px">Take this turn for the team:</p>${search}${V.choicesHtml(st, filter)}${step.action === "ban" ? '<button id="noBan" style="margin-top:10px">No ban</button>' : ""}` : ""}
+      <div class="err" id="actErr"></div>
+    </div>
+    <div class="card"><h3 style="margin-bottom:8px">Steps · override any step taken</h3><table class="steps">${rows}</table></div>
+    <div class="card"><h3 style="margin-bottom:8px">Log</h3><div class="log" id="log">${logHtml()}</div></div>`;
+  const D = $("detail");
+  D.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy); V.toast("Copied"); });
+  D.querySelectorAll(".choice").forEach((b) => b.onclick = () => act({ op: "apply", item: b.dataset.item }));
+  D.querySelectorAll("select[data-step]").forEach((s) => s.onchange = () => {
+    if (!s.value) return;
+    act({ op: "override", step: +s.dataset.step, item: s.value === "__none__" ? null : s.value });
+  });
+  $("undo").onclick = () => act({ op: "undo" });
+  $("reset").onclick = () => confirm("Reset the whole veto?") && act({ op: "reset" });
+  $("pause").onclick = () => act({ op: st.timer.paused ? "resume" : "pause" });
+  $("restart").onclick = () => act({ op: "restart_timer" });
+  if ($("noBan")) $("noBan").onclick = () => act({ op: "apply", item: null });
+  if ($("goLive")) $("goLive").onclick = async () => { await V.api("POST", `/api/admin/matches/${selected}/live`); select(selected); };
+  $("newLinks").onclick = async () => { if (confirm("Make new captain links? The old ones stop working.")) { await V.api("POST", `/api/admin/matches/${selected}/new-links`); select(selected); } };
+  $("archive").onclick = async () => { await V.api("POST", `/api/admin/matches/${selected}/archive`, { archived: true }); selected = null; $("detail").innerHTML = ""; loadList(); };
+  $("del").onclick = async () => { if (confirm("Delete this match for good?")) { await V.api("DELETE", `/api/admin/matches/${selected}`); selected = null; $("detail").innerHTML = ""; loadList(); } };
+  const s = $("search");
+  if (s) s.oninput = () => { filter = s.value; const pos = s.selectionStart; renderDetail(); const n = $("search"); n.focus(); n.setSelectionRange(pos, pos); };
+}
+
+function optionsFor(i) {
+  // What step i could be changed to: the pool (or sides), minus what earlier steps took.
+  const s = st.steps[i];
+  if (s.action === "side") return st.sides;
+  let pool = st.kind === "draft" ? Object.keys(V.champs || {}) : (s.mode && st.pools ? st.pools[s.mode] : st.pool) || [];
+  const taken = new Set(st.locked);
+  st.steps.slice(0, i).forEach((x) => { if (x.done && x.action !== "side" && x.item != null && (!s.mode || x.mode === s.mode)) taken.add(x.item); });
+  return pool.filter((p) => !taken.has(p) && p !== s.item);
+}
+
+const absolute = (u) => u.startsWith("http") ? u : location.origin + u;
+
+async function act(body) {
+  try { st = await V.api("POST", `/api/admin/matches/${selected}/act`, body); renderDetail(); refreshLog(); }
+  catch (e) { const el = $("actErr"); if (el) el.textContent = e.message; else alert(e.message); }
+}
+
+// --- new match
+function teamFields(prefix) {
+  return `<div class="grid2"><div><label>Name</label><input id="${prefix}name"></div><div><label>Tricode</label><input id="${prefix}tri" maxlength="6"></div></div>
+    <div class="grid2"><div><label>Colour</label><input id="${prefix}color" type="color" value="${prefix === "a" ? "#4c9aff" : "#ff6b5a"}"></div><div><label>Logo URL (optional)</label><input id="${prefix}logo"></div></div>
+    <div class="players hidden"><label>Players (one per line, pick order)</label><textarea id="${prefix}players" rows="5"></textarea></div>`;
+}
+$("nA").insertAdjacentHTML("beforeend", teamFields("a"));
+$("nB").insertAdjacentHTML("beforeend", teamFields("b"));
+
+function newFormUpdate() {
+  const r = RULES[$("nGame").value];
+  const keep = $("nFormat").value;
+  $("nFormat").innerHTML = Object.keys(r.formats).map((f) => `<option value="${f}">${f.toUpperCase()}</option>`).join("");
+  if (r.formats[keep]) $("nFormat").value = keep; else if (r.formats.bo3) $("nFormat").value = "bo3";
+  const draft = r.kind === "draft";
+  $("nAlabel").textContent = draft ? "Team A (blue side)" : "Team A (bans first)";
+  $("nBlabel").textContent = draft ? "Team B (red side)" : "Team B";
+  document.querySelectorAll(".players").forEach((p) => p.classList.toggle("hidden", !draft));
+  $("nLockedWrap").classList.toggle("hidden", !(draft && r.fearless));
+  $("nTimers").innerHTML = Object.entries(r.timer || {}).map(([k, v]) => `<div><label>${k} timer (s, 0 = none)</label><input data-timer-key="${k}" type="number" min="0" value="${v}"></div>`).join("");
+}
+$("nGame").onchange = newFormUpdate;
+$("newBtn").onclick = () => tab("new");
+$("nCancel").onclick = () => tab("matches");
+$("nCreate").onclick = async () => {
+  const team = (p) => ({ name: $(p + "name").value.trim(), tricode: $(p + "tri").value.trim(), color: $(p + "color").value,
+    logo: $(p + "logo").value.trim(), players: $(p + "players").value.split("\n").map((x) => x.trim()).filter(Boolean) });
+  const timer = {};
+  document.querySelectorAll("[data-timer-key]").forEach((i) => { timer[i.dataset.timerKey] = Math.max(0, +i.value || 0); });
+  let locked = [];
+  if (!$("nLockedWrap").classList.contains("hidden")) {
+    await V.loadChamps();
+    const byName = {}; Object.values(V.champs).forEach((c) => { byName[c.name.toLowerCase()] = c.id; byName[c.id.toLowerCase()] = c.id; });
+    locked = $("nLocked").value.split(/[\n,]/).map((x) => byName[x.trim().toLowerCase()]).filter(Boolean);
+  }
+  try {
+    const m = await V.api("POST", "/api/admin/matches", { game: $("nGame").value, format: $("nFormat").value, title: $("nTitle").value.trim(),
+      team_a: team("a"), team_b: team("b"), team_a_side: $("nSide").value, timer, locked, live: $("nLive").checked });
+    $("nErr").textContent = "";
+    select(m.id);
+  } catch (e) { $("nErr").textContent = e.message; }
+};
+
+// --- settings
+async function loadSettings() {
+  const s = await V.api("GET", "/api/admin/settings");
+  $("sEnabled").checked = s.sccbe.enabled; $("sHost").value = s.sccbe.host; $("sCode").value = s.sccbe.code;
+  ["valorant", "r6", "cod", "lol"].forEach((g) => { $("sP" + g).value = s.sccbe.ports[g] || ""; });
+  showStatus(s.status, s.live);
+  const base = location.origin;
+  $("sources").innerHTML = `<p class="muted" style="margin:0 0 10px">A fixed URL per game always shows the match that's on air (1920×1080; add <code>?bg=0</code> for a transparent background).</p>` +
+    ["valorant", "r6", "cod", "lol"].map((g) => `<div class="row" style="margin-bottom:6px"><span style="width:160px">${V.esc(RULES[g]?.name || g)}</span><code class="grow">${base}/live/${g}</code>
+      <button data-copy="${base}/live/${g}">Copy</button><a class="btn" target="_blank" href="/live/${g}">Open</a></div>`).join("") +
+    `<p class="muted" style="margin:10px 0 0">JSON for a graphic to poll: <code>${base}/api/live/&lt;game&gt;</code> or <code>${base}/api/matches/&lt;id&gt;/state</code>; live over WebSocket at <code>/ws/&lt;id&gt;</code> or <code>/ws/live-&lt;game&gt;</code>.</p>`;
+  $("sources").querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy); V.toast("Copied"); });
+}
+function showStatus(status, live) {
+  $("sStatus").innerHTML = ["valorant", "r6", "cod", "lol"].map((g) => {
+    const s = status[g];
+    const m = matches.find((x) => x.id === (live || {})[g]);
+    return `<div class="row" style="margin-bottom:4px"><span class="status-dot ${s ? (s.ok ? "ok" : "bad") : ""}"></span><b style="width:150px">${V.esc(RULES[g]?.name || g)}</b>
+      <span class="muted grow">${m ? "On air: " + V.esc(m.title) + " · " : ""}${s ? V.esc(s.message) + " · " + new Date(s.at * 1000).toLocaleTimeString() : "Nothing sent yet"}</span></div>`;
+  }).join("");
+}
+$("sSave").onclick = async () => {
+  const ports = {}; ["valorant", "r6", "cod", "lol"].forEach((g) => { ports[g] = $("sP" + g).value.trim(); });
+  await V.api("PUT", "/api/admin/settings", { sccbe: { enabled: $("sEnabled").checked, host: $("sHost").value, code: $("sCode").value, ports } });
+  V.toast("Saved"); loadSettings();
+};
+$("sPush").onclick = async () => { $("sPush").disabled = true; try { const r = await V.api("POST", "/api/admin/sccbe/push"); await loadSettings(); } finally { $("sPush").disabled = false; } };
+
+// --- rules
+function showRules() { $("rulesText").value = JSON.stringify(RULES[$("rGame").value], null, 2); $("rErr").textContent = ""; }
+$("rGame").onchange = showRules;
+$("rSave").onclick = async () => {
+  try {
+    const r = JSON.parse($("rulesText").value);
+    await V.api("PUT", `/api/admin/rules/${$("rGame").value}`, r);
+    RULES = await V.api("GET", "/api/rules"); newFormUpdate(); V.toast("Saved"); $("rErr").textContent = "";
+  } catch (e) { $("rErr").textContent = e.message; }
+};
+$("rDefault").onclick = async () => {
+  if (!confirm("Put back the default rules for this game?")) return;
+  await V.api("POST", `/api/admin/rules/${$("rGame").value}/default`);
+  RULES = await V.api("GET", "/api/rules"); showRules(); newFormUpdate();
+};
+
+(async () => {
+  RULES = await V.api("GET", "/api/rules");
+  const games = Object.keys(RULES).map((g) => `<option value="${g}">${V.esc(RULES[g].name)}</option>`).join("");
+  $("nGame").innerHTML = games; $("rGame").innerHTML = games;
+  newFormUpdate();
+  await loadList();
+  const live = matches.find((m) => m.live) || matches[0];
+  if (live) select(live.id);
+  V.tick(() => st);
+})();
+</script></body></html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veto · Captain</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; display: flex; flex-direction: column; gap: 16px; }
+  .turn { font: 700 28px "Barlow Condensed"; text-transform: uppercase; }
+  .turn.mine { color: var(--accent); }
+  .you { font: 600 15px "Inter"; }
+  .confirm { display: flex; gap: 10px; align-items: center; }
+</style></head>
+<body><main>
+  <div class="row"><div class="grow"><div class="muted" id="title"></div><div class="you" id="you"></div></div></div>
+  <div class="card" id="board"></div>
+  <div class="card">
+    <div class="row"><div class="turn grow" id="turn">Connecting…</div><div class="timer cond" data-timer style="font-size:34px"></div></div>
+    <div id="pickarea" style="margin-top:12px"></div>
+    <div class="err" id="err"></div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+const token = location.pathname.split("/").pop();
+let st = null, team = null, chosen = null, filter = "", drawn = "";
+
+function render() {
+  if (!st) return;
+  const key = `${st.version}|${chosen}|${filter}`;
+  if (key === drawn) return;   // nothing new: keep the grid (and where it's scrolled to)
+  drawn = key;
+  const scroll = document.querySelector("#pickarea .choices")?.scrollTop || 0;
+  document.getElementById("title").textContent = `${st.game_name} · ${st.format.toUpperCase()} · ${st.title}`;
+  document.getElementById("you").innerHTML = `You are captain of <b style="color:var(--${team.toLowerCase()})">${V.esc(st.teams[team]?.name || "Team " + team)}</b>`;
+  document.getElementById("board").innerHTML = V.boardHtml(st);
+  const step = st.steps[st.current];
+  const mine = step && step.team === team;
+  const turn = document.getElementById("turn");
+  turn.classList.toggle("mine", !!mine);
+  turn.textContent = !step ? "Veto finished" : mine ? `Your turn: ${V.describeStep(st, step).replace(/^.*? (bans|picks)/, "$1")}` : `Waiting: ${V.describeStep(st, step)}`;
+  if (mine && step.action === "side") turn.textContent = `Your turn: ${V.describeStep(st, step).replace(st.teams[team]?.name || "", "pick").trim()}`;
+  const area = document.getElementById("pickarea");
+  if (!mine) { area.innerHTML = ""; chosen = null; return; }
+  if (chosen && !st.available.includes(chosen)) chosen = null;
+  const search = st.kind === "draft" && step.action !== "side"
+    ? `<input id="search" placeholder="Search champions" value="${V.esc(filter)}" style="margin-bottom:10px">` : "";
+  const confirm = chosen
+    ? `<div class="confirm" style="margin-top:12px"><span class="grow">${V.actionWord[step.action]}: <b>${V.esc(V.label(st, chosen))}</b>?</span>
+       <button id="cancel">Cancel</button><button class="primary" id="lock">Lock in</button></div>` : "";
+  area.innerHTML = search + V.choicesHtml(st, filter) + confirm;
+  const grid = area.querySelector(".choices"); if (grid) grid.scrollTop = scroll;
+  area.querySelectorAll(".choice").forEach((b) => b.onclick = () => { chosen = b.dataset.item; render(); });
+  const s = document.getElementById("search");
+  if (s) { s.oninput = () => { filter = s.value; const pos = s.selectionStart; render(); const n = document.getElementById("search"); n.focus(); n.setSelectionRange(pos, pos); }; }
+  if (chosen) {
+    area.querySelector(`.choice[data-item="${CSS.escape(chosen)}"]`)?.style.setProperty("border-color", "var(--accent)");
+    document.getElementById("cancel").onclick = () => { chosen = null; render(); };
+    document.getElementById("lock").onclick = lock;
+  }
+}
+
+async function lock() {
+  const err = document.getElementById("err");
+  err.textContent = "";
+  try {
+    st = await V.api("POST", `/api/captain/${token}/act`, { item: chosen });
+    chosen = null; filter = ""; render();
+  } catch (e) { err.textContent = e.message; }
+}
+
+(async () => {
+  try {
+    const info = await V.api("GET", `/api/captain/${token}`);
+    team = info.team; st = info.state;
+    if (st.kind === "draft") await V.loadChamps();
+    render();
+    V.connect(info.match, (s) => { st = s; render(); });
+    V.tick(() => st);
+  } catch (e) {
+    document.getElementById("turn").textContent = e.message;
+  }
+})();
+</script></body></html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veto · Board</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  html, body { background: transparent; overflow: hidden; }
+  body.bg { background: var(--bg); }
+  /* Laid out at 1920x1080, scaled to the window (OBS / engine browser source). */
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; padding: 80px 110px; display: flex; flex-direction: column; justify-content: center; gap: 30px; }
+  .head { text-align: center; font: 700 54px "Barlow Condensed"; text-transform: uppercase; letter-spacing: .04em; }
+  .head small { display: block; font-size: 24px; color: var(--muted); letter-spacing: .12em; }
+  .board .teams { font-size: 52px; } .board .teams img { height: 80px; }
+  .board .timer { font-size: 60px; min-width: 140px; }
+  .slots { gap: 14px; }
+  .slot { border-radius: 14px; }
+  .slot .name { font-size: 34px; } .slot .who { font-size: 20px; } .slot .sub { font-size: 19px; } .slot .act { font-size: 15px; } .slot .gno { font-size: 20px; }
+  .draft { gap: 60px; } .draft .ban { width: 86px; height: 86px; } .draft .pick { min-height: 112px; } .draft .pick .ic { width: 96px; height: 96px; }
+  .draft .pick .n { font-size: 36px; } .draft .pick .p { font-size: 20px; } .draft .side h3 { font-size: 28px; }
+  .status { text-align: center; font: 600 28px "Barlow Condensed"; text-transform: uppercase; color: var(--accent); letter-spacing: .06em; min-height: 34px; }
+</style></head>
+<body><div id="stage"></div>
+<script src="/static/common.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get("bg") !== "0") document.body.classList.add("bg");
+const parts = location.pathname.split("/");
+const key = parts[1] === "live" ? `live-${parts[2]}` : parts[2];
+let st = null;
+const stage = document.getElementById("stage");
+function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${s})`; }
+addEventListener("resize", fit); fit();
+function render() {
+  if (!st) { stage.innerHTML = `<div class="head">Waiting for a match</div>`; return; }
+  const step = st.steps[st.current];
+  stage.innerHTML = `<div class="head">${st.kind === "draft" ? "Champion select" : "Map veto"}<small>${V.esc(st.game_name)} · ${V.esc(st.format.toUpperCase())}</small></div>
+    ${V.boardHtml(st)}<div class="status">${V.esc(V.describeStep(st, step))}</div>`;
+}
+(async () => {
+  render();
+  let conn;
+  const start = () => { conn = V.connect(key, async (s) => { if (s.kind === "draft") await V.loadChamps(); st = s; render(); }, () => { st = null; render(); setTimeout(() => { conn.close(); start(); }, 5000); }); };
+  start();
+  V.tick(() => st);
+})();
+</script></body></html>

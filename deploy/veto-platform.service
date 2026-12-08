@@ -1,0 +1,22 @@
+[Unit]
+Description=Veto platform: map bans and LoL champ select with captain links, live boards and SCCBE graphics (port 2017)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=veto
+Group=veto
+WorkingDirectory=/opt/veto-platform
+Environment=VETO_CONFIG=/etc/veto-platform.json
+StateDirectory=veto-platform
+Environment=HOME=/var/lib/veto-platform
+ExecStart=/opt/veto-platform/venv/bin/python -m veto.server
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

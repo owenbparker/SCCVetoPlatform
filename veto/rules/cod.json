@@ -1,0 +1,21 @@
+{
+  "game": "cod",
+  "name": "Call of Duty",
+  "kind": "maps",
+  "_note": "CDL veto (callofdutyleague.com Competitive Settings, Nov 10 2026), as SCCBE apps/codhud mapbans.py. Each step is '<team> <action> <mode> [#game]'. Maps are unique within a mode. Pool: MW4 CDL 2027.",
+  "modes": {"hp": "Hardpoint", "snd": "Search & Destroy", "hij": "Hijack"},
+  "all_maps": ["Cachette", "Coal", "Lithium", "Lotus", "Mumbai", "Munition", "Nautical", "Reactor U92", "Rooftops", "Sentry", "Silkworm", "Transit 213"],
+  "pools": {
+    "hp": ["Lotus", "Lithium", "Munition", "Reactor U92", "Rooftops", "Sentry"],
+    "snd": ["Coal", "Lotus", "Munition", "Reactor U92", "Rooftops", "Silkworm"],
+    "hij": ["Lotus", "Lithium", "Munition"]
+  },
+  "sides": [],
+  "timer": {"ban": 45, "pick": 45},
+  "on_timeout": {"ban": "none", "pick": "none"},
+  "formats": {
+    "bo3": ["A ban hp", "B ban hp", "A pick hp #1", "B ban snd", "A ban snd", "B pick snd #2", "A ban hij", "B pick hij #3"],
+    "bo5": ["A ban hp", "B ban hp", "A pick hp #1", "B pick hp #4", "B ban snd", "A ban snd", "B pick snd #2", "A pick snd #5", "A ban hij", "B ban hij", "decider hij #3"],
+    "bo7": ["A ban hp", "A pick hp #1", "B pick hp #4", "A ban snd", "B pick snd #2", "A pick snd #5", "A pick snd #7", "A ban hij", "A pick hij #3", "decider hij #6"]
+  }
+}

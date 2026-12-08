@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veto · Log in</title><link rel="stylesheet" href="/static/common.css">
+<style>main{min-height:100vh;display:grid;place-items:center;padding:16px}.card{width:min(380px,100%)}</style></head>
+<body><main><form class="card" method="post" action="/login">
+<h1>Veto platform</h1><p class="muted">Producer log in</p>
+<label for="pw">Password</label><input id="pw" type="password" name="password" autofocus required>
+<div class="err" id="err"></div><button class="primary" style="width:100%;justify-content:center;margin-top:8px">Log in</button>
+</form></main>
+<script>if (location.search.includes("wrong")) document.getElementById("err").textContent = "That isn't the password.";</script>
+</body></html>

@@ -1,0 +1,16 @@
+{
+  "game": "lol",
+  "name": "League of Legends",
+  "kind": "draft",
+  "_note": "Tournament draft. Team A is blue side. Champions come from Riot Data Dragon (cached on disk). 'fearless' true also blocks champions picked in earlier games of the series (entered on the match).",
+  "sides": [],
+  "fearless": false,
+  "timer": {"ban": 30, "pick": 30},
+  "on_timeout": {"ban": "skip", "pick": "none"},
+  "formats": {
+    "draft": ["A ban", "B ban", "A ban", "B ban", "A ban", "B ban",
+              "A pick", "B pick", "B pick", "A pick", "A pick", "B pick",
+              "B ban", "A ban", "B ban", "A ban",
+              "B pick", "A pick", "A pick", "B pick"]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "game": "r6",
+  "name": "Rainbow Six Siege",
+  "kind": "maps",
+  "_note": "BLAST R6 Global Rulebook 2026 5.1.3.2 with SCCBE's change: Bo5 opens with four bans before the first pick (as SCCBE apps/r6hud mapbans.py). The team that didn't pick a map picks its side; the decider's side goes to the team with the better round difference (Team A here, change it with Override).",
+  "all_maps": ["Bank", "Border", "Calypso Casino", "Chalet", "Clubhouse", "Coastline", "Consulate", "Fortress", "Kafe Dostoyevsky", "Kanal", "Lair", "Nighthaven Labs", "Oregon", "Outback", "Villa"],
+  "pool": ["Bank", "Border", "Chalet", "Clubhouse", "Fortress", "Kafe Dostoyevsky", "Lair", "Nighthaven Labs", "Villa"],
+  "sides": ["attack", "defence"],
+  "timer": {"ban": 45, "pick": 45, "side": 30},
+  "on_timeout": {"ban": "none", "pick": "none", "side": "none"},
+  "formats": {
+    "bo1": ["A ban", "B ban", "A ban", "B ban", "A ban", "B ban", "A ban", "B pick", "A side"],
+    "bo3": ["A ban", "B ban", "A ban", "B ban", "A pick", "B side", "B pick", "A side", "A ban", "B ban", "decider", "A side"],
+    "bo5": ["A ban", "B ban", "A ban", "B ban", "A pick", "B side", "B pick", "A side", "A pick", "B side", "B pick", "A side", "decider", "A side"]
+  }
+}
